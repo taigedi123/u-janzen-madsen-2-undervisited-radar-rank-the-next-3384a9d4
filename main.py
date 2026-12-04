@@ -246,21 +246,29 @@ def rank(snapshot):
 
 
 def find_case():
-    """Return (input_path, output_path) for this run's case."""
+    """Return (input_path, output_path) for this run's case.
+
+    The grader passes the mounts as MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR
+    (in a container those are /input and /output; on the process driver
+    they are host directories).  An explicit argv path or id overrides.
+    """
     if len(sys.argv) > 1 and os.path.isfile(sys.argv[1]):
         stem = os.path.splitext(os.path.basename(sys.argv[1]))[0]
         out = sys.argv[2] if len(sys.argv) > 2 else None
-        return sys.argv[1], out or os.path.join("/output", stem + ".out")
+        out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+        return sys.argv[1], out or os.path.join(out_dir, stem + ".out")
+    in_dir = os.environ.get("MAKEFUN_INPUT_DIR") or "/input"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     if len(sys.argv) > 1 and sys.argv[1]:
         cid = sys.argv[1]
-        return os.path.join("/input", cid + ".in"), os.path.join("/output", cid + ".out")
-    for base in ("/input", "input"):
+        return os.path.join(in_dir, cid + ".in"), os.path.join(out_dir, cid + ".out")
+    for base in (in_dir, "input"):
         if os.path.isdir(base):
             ins = sorted(f for f in os.listdir(base) if f.endswith(".in"))
             if ins:
                 stem = ins[0][:-3]
-                return os.path.join(base, ins[0]), os.path.join("/output", stem + ".out")
-    raise SystemExit("no case input found under /input")
+                return os.path.join(base, ins[0]), os.path.join(out_dir, stem + ".out")
+    raise SystemExit("no case input found under " + in_dir)
 
 
 def main():
